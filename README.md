@@ -1,91 +1,27 @@
 # FaceRecognX
 
-# FaceRecognX – Web-based Face Recognition Attendance System
+A Flask attendance prototype that matches webcam images against enrolled face encodings. Teachers can register students, capture attendance and review a daily roster.
 
-A full-stack **face recognition attendance system** built with **Python, Flask, OpenCV, face_recognition, and MongoDB**.  
-Admin can manage teachers, teachers can register students with multi-angle face samples, and mark attendance using webcam from a web interface only (no ESP32 required).
+## How a session works
 
----
+1. An administrator creates a teacher account. The teacher signs in and enters a student's details.
+2. The [registration page](templates/register_student.html) captures face samples from multiple angles. The Python backend computes encodings and stores them in MongoDB.
+3. The [capture page](templates/capture_attendance.html) sends frames to `POST /api/mark_attendance`. The application compares encodings and checks for an existing attendance record for the day.
+4. The teacher reviews the [daily attendance view](templates/daily_attendance.html) and checks any uncertain matches.
 
-## Features
+## Local setup
 
-- **Admin module**
-  - Secure admin login (`admin` user auto-created on first run)
-  - Register new teachers (ID, Name, Email, Password)
-  - View all registered teachers and students in tables
+Install Python, a working webcam and the native prerequisites for dlib. Review [mongo_config.py](mongo_config.py) and point your local configuration at an isolated MongoDB test database before starting.
 
-- **Teacher module**
-  - Login with teacher ID & password
-  - Register students with:
-    - Student ID, Name, Section
-    - Automatic face capture (face-only crops, multiple angles)
-  - Live webcam **attendance capture** page
-    - Recognizes students using stored encodings
-    - Marks attendance only once per day per student
-    - Shows feedback:
-      - New attendance
-      - Already marked today
-  - **Daily attendance page**
-    - Select date
-    - View all students present with: ID, Name, Section, Time, Date
+```sh
+python -m pip install -r requirements.txt
+python app.py
+```
 
-- **Face registration**
-  - Captures many frames (e.g., 240 frames) in a short time window
-  - Uses **TensorFlow.js BlazeFace** in the browser to detect and crop only the face region (no background)
-  - Sends cropped face images to backend, where **face_recognition** generates encodings and stores them in MongoDB
+Open [the local app](http://127.0.0.1:5000/) and allow camera access only during a test session.
 
-- **Face recognition & attendance**
-  - Uses `face_recognition` (dlib) encodings stored in MongoDB
-  - On each webcam frame:
-    - Detect faces
-    - Compute encodings
-    - Compare with database using Euclidean distance
-  - Threshold tuned to reduce false positives
-  - Attendance document includes `student_id`, `name`, `date`, `time`, `full_timestamp`, `marked_by`
+**Known issue** — [app.py](app.py) requests `teacher_dashboard.html`, while the [tracked template](templates/teacher_dashboard.ht) ends in `.ht`. The teacher dashboard may raise a missing-template error.
 
----
+## Data handling
 
-## Tech Stack
-
-- **Backend**
-  - Python 3
-  - Flask (web framework)
-  - Jinja2 (HTML templating)
-  - PyMongo (MongoDB driver)
-  - bcrypt / Flask-Bcrypt (password hashing)
-  - OpenCV (`cv2`) for frame processing
-  - `face_recognition` for face encodings & matching
-  - NumPy
-
-- **Database**
-  - MongoDB Atlas or local MongoDB instance
-  - Collections:
-    - `teachers`
-    - `students`
-    - `web_attendance`
-
-- **Frontend**
-  - HTML5, CSS3
-  - Bootstrap 5
-  - Vanilla JavaScript (Fetch API)
-  - TensorFlow.js + BlazeFace (client-side face detection & cropping in registration page)[web:13][web:16][web:22]
-
----
-
-## Project Structure
-
-```text
-FaceRecognX/
-├── app.py                 # Flask application (routes, logic)
-├── mongo_config.py        # MongoDB connection & collections
-├── requirements.txt       # Python dependencies
-├── templates/             # Jinja2 HTML templates
-│   ├── base.html
-│   ├── teacher_login.html
-│   ├── admin_register.html
-│   ├── admin_dashboard.html
-│   ├── teacher_dashboard.html
-│   ├── register_student.html
-│   ├── capture_attendance.html
-│   └── daily_attendance.html
-└── static/                # (optional) custom CSS/JS/assets
+Use consenting test participants and a separate database. Face encodings are sensitive biometric data. Limit access, remove test records when finished and provide a manual way to correct attendance. Lighting, pose and camera quality can affect matching.
